@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>API Tester • Crawler & Extractor</title>
+
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #141b2d;
+      --muted: #94a3b8;
+      --text: #e2e8f0;
+      --primary: #06b6d4;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --code: #0f172a;
+      --border: #24324d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* Header minimal layout */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #0b132a, #0b1020);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .small {
+      font-size: 12px;
+    }
+
+    .header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .header-right .health-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-right .health-inline button {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    #health-status {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Main layout */
+    main {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      justify-content: center;
+      max-width: 1200px;
+      margin-inline: auto;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 0 0 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 8px 0 4px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0e1627;
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="checkbox"] {
+      transform: translateY(1px);
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0e1627;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #001018;
+      border-color: transparent;
+    }
+
+    button.warn {
+      background: var(--warn);
+      color: #1b1200;
+      border-color: transparent;
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #2a0808;
+      border-color: transparent;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--code);
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid #24324d;
+    }
+
+    pre {
+      background: var(--code);
+      color: #dbeafe;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      max-height: 300px;
+      overflow: auto;
+    }
+
+    .ok {
+      color: var(--accent);
+    }
+
+    .err {
+      color: var(--danger);
+    }
+
+    .sep {
+      height: 1px;
+      background: var(--border);
+      margin: 10px 0;
+    }
+
+    /* File list styles */
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .file-row:last-child {
+      border-bottom: none;
+    }
+
+    .file-name {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-meta {
+      color: var(--muted);
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: var(--text);
+      padding: 4px 6px;
+    }
+
+    .icon-btn:hover {
+      color: var(--accent);
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      vertical-align: -3px;
+    }
+
+    /* Responsive tweak */
+    @media (max-width: 480px) {
+      .header-right .health-inline {
+        margin-top: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <h1>API Tester • Crawler & Extractor</h1>
+      <div class="small muted">Single-file UI with inline CSS & JS (reload-safe)</div>
+      <div class="row small">
+        <label class="muted">Backend base</label>
+        <input id="api-base" type="text" placeholder="http://localhost:8000" style="min-width:280px" />
+        <button id="apply-base" class="primary">Apply</button>
+        <button id="use-origin">Use this origin</button>
+        <span class="muted">Current:</span>
+        <span id="base-url-display" class="kbd"></span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="health-inline">
+        <button id="btn-health">Health</button>
+        <span id="health-status" class="small">—</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>GET /health</h2>
+      <div class="small muted">Service heartbeat & timestamp</div>
+      <div class="sep"></div>
+      <pre id="health-out">—</pre>
+    </section>
+
+    <div class="bottom-grid">
+      <section>
+        <h2>GET /products & /files</h2>
+        <label>Crawl ID</label>
+        <input id="prod-crawl-id" type="text" placeholder="c_xxxxx" />
+        <div class="row">
+          <button id="btn-products" class="primary">Get Products</button>
+        </div>
+        <pre id="products-out">—</pre>
+
+        <div class="sep"></div>
+        <div class="row">
+          <label style="margin-right:8px">Files in crawl (<span id="files-count">0</span>)</label>
+          <input id="files-crawl-id" type="text" placeholder="c_xxxxx" style="max-width:180px" />
+          <button id="btn-list-files">List CSV & JSON</button>
+        </div>
+        <div id="files-container" style="margin-top:6px"></div>
+
+        <div class="row" style="margin-top:10px">
+          <label>Open file (relative to <span class="kbd">out/&lt;crawl_id&gt;</span>)</label>
+          <input id="file-rel" type="text" placeholder="index.csv or per_page_extractions.json" style="min-width:280px" />
+          <button id="btn-open-file">Open File</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>POST /crawl</h2>
+        <label>Seed URL *</label>
+        <input id="seed-url" type="text" placeholder="https://example.com" />
+        <div class="row">
+          <div style="flex:1">
+            <label>Depth</label>
+            <input id="depth" type="number" min="0" value="1" />
+          </div>
+          <div style="flex:1">
+            <label>Max pages</label>
+            <input id="max-pages" type="number" min="1" value="100" />
+          </div>
+          <div style="flex:1">
+            <label>Delay (s)</label>
+            <input id="delay" type="number" min="0" step="0.1" value="1.0" />
+          </div>
+        </div>
+        <label>User data dir (optional)</label>
+        <input id="user-data-dir" type="text" placeholder="/path/to/chrome-profile or leave blank" />
+        <div class="row">
+          <label><input id="same-domain" type="checkbox" checked /> Same domain only</label>
+          <label><input id="headless" type="checkbox" checked /> Headless</label>
+          <label><input id="debug" type="checkbox" /> Debug</label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btn-start-crawl" class="primary">Start Crawl</button>
+          <button id="btn-crawl-status">Get Status</button>
+          <button id="btn-open-crawl-logs" class="warn">Open Logs (SSE)</button>
+          <button id="btn-close-crawl-logs" class="danger">Close Logs</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label>Crawl ID</label>
+          <input id="crawl-id" type="text" placeholder="c_xxxxx" />
+        </div>
+        <label class="muted">Live Crawl Logs</label>
+        <pre id="crawl-logs">—</pre>
+        <label class="muted">Crawl Status JSON</label>
+        <pre id="crawl-status">—</pre>
+      </section>
+
+      <section>
+        <h2>POST /extract</h2>
+        <label>Use Crawl ID *</label>
+        <input id="prod-crawl-id-extract" type="text" placeholder="c_xxxxx" />
+        <div class="row">
+          <div style="flex:1">
+            <label>Max chars</label>
+            <input id="max-chars" type="number" min="100" value="8000" />
+          </div>
+          <div style="flex:1">
+            <label>Overlap</label>
+            <input id="overlap" type="number" min="0" value="500" />
+          </div>
+          <div style="flex:1; align-self:flex-end;">
+            <label><input id="per-page-dump" type="checkbox" /> Per-page dump</label>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btn-start-extract" class="primary">Start Extract</button>
+          <button id="btn-extract-status">Get Status</button>
+          <button id="btn-open-extract-logs" class="warn">Open Logs (SSE)</button>
+          <button id="btn-close-extract-logs" class="danger">Close Logs</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label>Extract ID</label>
+          <input id="extract-id" type="text" placeholder="e_xxxxx" />
+        </div>
+        <label class="muted">Live Extract Logs</label>
+        <pre id="extract-logs">—</pre>
+        <label class="muted">Extract Status JSON</label>
+        <pre id="extract-status">—</pre>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================
+      // Config
+      // =========================
+      const STORAGE_KEY = 'api_tester_state_v1';
+      const STATE_VERSION = 1;
+      const MAX_LOG_LINES = 200;
+      const DEFAULT_API = window.location.origin;
+
+      // =========================
+      // Helpers
+      // =========================
+      const qs = (sel) => document.querySelector(sel);
+      const prettifyJSON = (obj) => JSON.stringify(obj, null, 2);
+      const prettySize = (n) => {
+        if (typeof n !== 'number') return String(n);
+        const units = ['B','KB','MB','GB']; let i = 0;
+        while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+        return `${n.toFixed(1)} ${units[i]}`;
+      };
+      const appendLine = (el, line) => { if (!el) return; el.textContent += (el.textContent ? '\n' : '') + line; };
+      const setText = (el, text) => { if (el) el.textContent = text; };
+      const setDisabled = (el, v) => { if (el) el.disabled = !!v; };
+
+      function trimPreLines(el, maxLines = MAX_LOG_LINES) {
+        if (!el) return;
+        const lines = (el.textContent || '').split('\n');
+        if (lines.length > maxLines) {
+          el.textContent = lines.slice(-maxLines).join('\n');
+        }
+      }
+
+      // =========================
+      // Elements
+      // =========================
+      const apiBaseInput = qs('#api-base');
+      const baseUrlDisplay = qs('#base-url-display');
+      const applyBaseBtn = qs('#apply-base');
+      const useOriginBtn = qs('#use-origin');
+
+      const btnHealth = qs('#btn-health');
+      const healthStatus = qs('#health-status');
+      const healthOut = qs('#health-out');
+
+      const btnProducts = qs('#btn-products');
+      const productsOut = qs('#products-out');
+      const prodCrawlId = qs('#prod-crawl-id');
+
+      const btnListFiles = qs('#btn-list-files');
+      const filesContainer = qs('#files-container');
+      const filesCount = qs('#files-count');
+
+      const btnOpenFile = qs('#btn-open-file');
+      const fileRelInput = qs('#file-rel');
+      const filesCrawlId = qs('#files-crawl-id');
+
+      const btnStartCrawl = qs('#btn-start-crawl');
+      const btnCrawlStatus = qs('#btn-crawl-status');
+      const btnOpenCLogs = qs('#btn-open-crawl-logs');
+      const btnCloseCLogs = qs('#btn-close-crawl-logs');
+      const crawlIdEl = qs('#crawl-id');
+      const crawlLogsOut = qs('#crawl-logs');
+      const crawlStatusOut = qs('#crawl-status');
+
+      const seedUrlEl = qs('#seed-url');
+      const depthEl = qs('#depth');
+      const maxPagesEl = qs('#max-pages');
+      const delayEl = qs('#delay');
+      const userDataDirEl = qs('#user-data-dir');
+      const sameDomainEl = qs('#same-domain');
+      const headlessEl = qs('#headless');
+      const debugEl = qs('#debug');
+
+      const btnStartExtract = qs('#btn-start-extract');
+      const btnExtractStatus = qs('#btn-extract-status');
+      const btnOpenELogs = qs('#btn-open-extract-logs');
+      const btnCloseELogs = qs('#btn-close-extract-logs');
+      const extractIdEl = qs('#extract-id');
+      const extractLogsOut = qs('#extract-logs');
+      const extractStatusOut = qs('#extract-status');
+
+      const perPageDumpEl = qs('#per-page-dump');
+      const maxCharsEl = qs('#max-chars');
+      const overlapEl = qs('#overlap');
+
+      // =========================
+      // API base + fetch helpers
+      // =========================
+      let API_BASE = DEFAULT_API; 
+      const url = (path) => {
+        if (!path.startsWith('/')) path = '/' + path;
+        return `${API_BASE}${path}`;
+      };
+
+      async function fetchJson(path, opts = {}) {
+        const resp = await fetch(url(path), {
+          headers: { 'Content-Type': 'application/json' },
+          ...opts
+        });
+        const text = await resp.text();
+        let data;
+        try { data = text ? JSON.parse(text) : {}; } catch (e) {
+          throw new Error(`Invalid JSON from ${path}: ${e.message}`);
+        }
+        if (!resp.ok) {
+          const msg = (data && (data.detail || data.message)) || resp.statusText;
+          throw new Error(`${resp.status} ${msg}`);
+        }
+        return data;
+      }
+
+      // =========================
+      // SSE helpers
+      // =========================
+      let crawlLogES = null;
+      let extractLogES = null;
+
+      function openSSE(path, onLine) {
+        const es = new EventSource(url(path));
+        es.onmessage = (ev) => { onLine && onLine(ev.data || ''); };
+        es.onerror = () => { };
+        return es;
+      }
+      function closeSSE(es) { try { es && es.close(); } catch (_) {} }
+
+      // =========================
+      // Persistence
+      // =========================
+      function tailLines(text, n) {
+        if (!text) return '';
+        const lines = text.split('\n');
+        return lines.slice(-n).join('\n');
+      }
+
+      function snapshotState() {
+        return {
+          __v: STATE_VERSION,
+          apiBase: API_BASE,
+          seedUrl: seedUrlEl ? seedUrlEl.value : '',
+          depth: depthEl ? depthEl.value : '',
+          maxPages: maxPagesEl ? maxPagesEl.value : '',
+          delay: delayEl ? delayEl.value : '',
+          userDataDir: userDataDirEl ? userDataDirEl.value : '',
+          sameDomain: sameDomainEl ? !!sameDomainEl.checked : true,
+          headless: headlessEl ? !!headlessEl.checked : true,
+          debug: debugEl ? !!debugEl.checked : false,
+          crawlId: crawlIdEl ? crawlIdEl.value : '',
+          prodCrawlId: prodCrawlId ? prodCrawlId.value : '',
+          perPageDump: perPageDumpEl ? !!perPageDumpEl.checked : false,
+          maxChars: maxCharsEl ? maxCharsEl.value : '',
+          overlap: overlapEl ? overlapEl.value : '',
+          extractId: extractIdEl ? extractIdEl.value : '',
+          filesCrawlId: filesCrawlId ? filesCrawlId.value : '',
+          fileRel: fileRelInput ? fileRelInput.value : '',
+          crawlLogOpen: !!crawlLogES,
+          extractLogOpen: !!extractLogES,
+          crawlLogs: crawlLogsOut ? tailLines(crawlLogsOut.textContent, MAX_LOG_LINES) : '',
+          extractLogs: extractLogsOut ? tailLines(extractLogsOut.textContent, MAX_LOG_LINES) : '',
+          crawlStatus: crawlStatusOut ? crawlStatusOut.textContent : '',
+          extractStatus: extractStatusOut ? extractStatusOut.textContent : '',
+          productsOut: productsOut ? productsOut.textContent : '',
+          filesCount: filesCount ? filesCount.textContent : '',
+          savedAt: new Date().toISOString()
+        };
+      }
+
+      let saveTimer = null;
+      function saveState() {
+        try {
+          trimPreLines(crawlLogsOut, MAX_LOG_LINES);
+          trimPreLines(extractLogsOut, MAX_LOG_LINES);
+          const state = snapshotState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          try {
+            const state = snapshotState();
+            state.crawlLogs = tailLines(state.crawlLogs, 50);
+            state.extractLogs = tailLines(state.extractLogs, 50);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (_) {}
+        }
+      }
+      function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveState, 200); }
+
+      function restoreState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const s = JSON.parse(raw);
+          if (!s || s.__v !== STATE_VERSION) return null;
+
+          API_BASE = s.apiBase || DEFAULT_API;
+          if (apiBaseInput) apiBaseInput.value = API_BASE;
+          if (baseUrlDisplay) baseUrlDisplay.textContent = API_BASE;
+
+          if (seedUrlEl) seedUrlEl.value = s.seedUrl || '';
+          if (depthEl) depthEl.value = s.depth || '';
+          if (maxPagesEl) maxPagesEl.value = s.maxPages || '';
+          if (delayEl) delayEl.value = s.delay || '';
+          if (userDataDirEl) userDataDirEl.value = s.userDataDir || '';
+          if (sameDomainEl) sameDomainEl.checked = !!s.sameDomain;
+          if (headlessEl) headlessEl.checked = !!s.headless;
+          if (debugEl) debugEl.checked = !!s.debug;
+          if (crawlIdEl) crawlIdEl.value = s.crawlId || '';
+
+          if (btnCrawlStatus) setDisabled(btnCrawlStatus, !(s.crawlId));
+          if (btnOpenCLogs) setDisabled(btnOpenCLogs, !(s.crawlId));
+
+          if (prodCrawlId) prodCrawlId.value = s.prodCrawlId || s.crawlId || '';
+          if (perPageDumpEl) perPageDumpEl.checked = !!s.perPageDump;
+          if (maxCharsEl) maxCharsEl.value = s.maxChars || '';
+          if (overlapEl) overlapEl.value = s.overlap || '';
+          if (extractIdEl) extractIdEl.value = s.extractId || '';
+
+          if (btnExtractStatus) setDisabled(btnExtractStatus, !(s.extractId));
+          if (btnOpenELogs) setDisabled(btnOpenELogs, !(s.extractId));
+
+          if (filesCrawlId) filesCrawlId.value = s.filesCrawlId || s.crawlId || '';
+          if (fileRelInput) fileRelInput.value = s.fileRel || '';
+
+          if (productsOut) productsOut.textContent = s.productsOut || '';
+          if (filesCount) filesCount.textContent = s.filesCount || '0';
+          if (crawlStatusOut) crawlStatusOut.textContent = s.crawlStatus || '';
+          if (extractStatusOut) extractStatusOut.textContent = s.extractStatus || '';
+
+          if (crawlLogsOut) crawlLogsOut.textContent = s.crawlLogs || '—';
+          if (extractLogsOut) extractLogsOut.textContent = s.extractLogs || '—';
+
+          if (s.crawlLogOpen && s.crawlId && !crawlLogES) {
+            openCrawlLogs(s.crawlId);
+          }
+          if (s.extractLogOpen && s.extractId && !extractLogES) {
+            openExtractLogs(s.extractId);
+          }
+          return s;
+        } catch (e) {
+          try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+          return null;
+        }
+      }
+
+      // =========================
+      // API base events
+      // =========================
+      if (applyBaseBtn && apiBaseInput) {
+        applyBaseBtn.addEventListener('click', () => {
+          const val = (apiBaseInput.value || '').trim();
+          if (val) {
+            API_BASE = val.replace(/\/+$/, '');
+            if (baseUrlDisplay) baseUrlDisplay.textContent = API_BASE;
+            scheduleSave();
+          }
+        });
+      }
+      if (useOriginBtn) {
+        useOriginBtn.addEventListener('click', () => {
+          API_BASE = window.location.origin;
+          if (baseUrlDisplay) baseUrlDisplay.textContent = API_BASE;
+          if (apiBaseInput) apiBaseInput.value = API_BASE;
+          scheduleSave();
+        });
+      }
+
+      // =========================
+      // Health
+      // =========================
+      if (btnHealth) {
+        btnHealth.addEventListener('click', async () => {
+          setText(healthStatus, '…');
+          if (healthOut) healthOut.textContent = '';
+          try {
+            const data = await fetchJson('/health');
+            setText(healthStatus, '✅ ok');
+            if (healthOut) healthOut.textContent = prettifyJSON(data);
+          } catch (e) {
+            setText(healthStatus, '❌ error');
+            if (healthOut) healthOut.textContent = `Error: ${e.message}`;
+          } finally {
+            scheduleSave();
+          }
+        });
+      }
+
+      // =========================
+      // Products
+      // =========================
+      if (btnProducts) {
+        btnProducts.addEventListener('click', async () => {
+          if (!productsOut) return;
+          const cid = ((prodCrawlId && prodCrawlId.value) || '').trim();
+          productsOut.textContent = '…';
+          if (!cid) { productsOut.textContent = 'Please enter a crawl ID.'; return; }
+          try {
+            const data = await fetchJson(`/products?crawl_id=${encodeURIComponent(cid)}`);
+            productsOut.textContent = prettifyJSON(data);
+          } catch (e) {
+            productsOut.textContent = `Error: ${e.message}`;
+          } finally {
+            scheduleSave();
+          }
+        });
+      }
+
+      // =========================
+      // Files
+      // =========================
+      if (btnListFiles) {
+        btnListFiles.addEventListener('click', async () => {
+          if (!filesContainer) return;
+          filesContainer.innerHTML = '';
+          const cid = ((filesCrawlId && filesCrawlId.value) || (prodCrawlId && prodCrawlId.value) || '').trim();
+          if (!cid) { setText(filesCount, '0'); appendLine(filesContainer, 'Please enter a crawl ID.'); return; }
+          try {
+            const data = await fetchJson(`/files/${encodeURIComponent(cid)}?exts=csv,json&recursive=1`);
+            setText(filesCount, String(data.count || 0));
+            (data.files || []).forEach((f) => {
+              const row = document.createElement('div');
+              row.className = 'file-row';
+
+              const name = document.createElement('div');
+              name.className = 'file-name';
+              name.textContent = f.relpath;
+              row.appendChild(name);
+
+              const meta = document.createElement('div');
+              meta.className = 'file-meta';
+              meta.textContent = `${prettySize(f.size_bytes)} • ${new Date(f.modified_utc).toLocaleString()}`;
+              row.appendChild(meta);
+
+              const viewBtn = document.createElement('button');
+              viewBtn.className = 'icon-btn';
+              viewBtn.title = 'Open';
+              viewBtn.textContent = '🔎';
+              viewBtn.addEventListener('click', () => { window.open(url(f.url), '_blank'); });
+              row.appendChild(viewBtn);
+
+              const dlBtn = document.createElement('button');
+              dlBtn.className = 'icon-btn';
+              dlBtn.title = 'Download';
+              dlBtn.textContent = '⬇️';
+              dlBtn.addEventListener('click', () => { window.open(url(f.download_url), '_blank'); });
+              row.appendChild(dlBtn);
+
+              filesContainer.appendChild(row);
+            });
+          } catch (e) {
+            setText(filesCount, '0');
+            appendLine(filesContainer, `Error: ${e.message}`);
+          } finally {
+            scheduleSave();
+          }
+        });
+      }
+
+      if (btnOpenFile) {
+        btnOpenFile.addEventListener('click', () => {
+          const cid = ((filesCrawlId && filesCrawlId.value) || (prodCrawlId && prodCrawlId.value) || '').trim();
+          const rel = ((fileRelInput && fileRelInput.value) || '').trim();
+          if (!cid || !rel) return;
+          window.open(url(`/files/${encodeURIComponent(cid)}/${rel}`), '_blank');
+          scheduleSave();
+        });
+      }
+
+      // =========================
+      // Crawl
+      // =========================
+      function openCrawlLogs(id) {
+        if (!crawlLogsOut) return;
+        crawlLogsOut.textContent = crawlLogsOut.textContent || '—';
+        crawlLogES = openSSE(`/crawl/${encodeURIComponent(id)}/logs`, (line) => {
+          appendLine(crawlLogsOut, line);
+          trimPreLines(crawlLogsOut);
+          scheduleSave();
+        });
+        setDisabled(btnOpenCLogs, true);
+        setDisabled(btnCloseCLogs, false);
+        scheduleSave();
+      }
+
+      if (btnStartCrawl) {
+        btnStartCrawl.addEventListener('click', async () => {
+          if (crawlStatusOut) crawlStatusOut.textContent = '…';
+          if (crawlLogsOut && !crawlLogsOut.textContent) crawlLogsOut.textContent = '—';
+          setDisabled(btnCrawlStatus, true);
+          setDisabled(btnOpenCLogs, true);
+
+          const payload = {
+            seed_url: (seedUrlEl && seedUrlEl.value) || '',
+            depth: Number((depthEl && depthEl.value) || 1),
+            same_domain_only: !!(sameDomainEl && sameDomainEl.checked),
+            max_pages: Number((maxPagesEl && maxPagesEl.value) || 100),
+            delay: Number((delayEl && delayEl.value) || 1.0),
+            headless: !!(headlessEl && headlessEl.checked),
+            debug: !!(debugEl && debugEl.checked),
+            user_data_dir: (userDataDirEl && userDataDirEl.value) || null
+          };
+
+          if (!payload.seed_url) {
+            if (crawlStatusOut) crawlStatusOut.textContent = 'Please enter a Seed URL.';
+            return;
+          }
+
+          try {
+            const resp = await fetchJson('/crawl', { method: 'POST', body: JSON.stringify(payload) });
+            if (crawlIdEl) crawlIdEl.value = resp.crawl_id || '';
+            setDisabled(btnCrawlStatus, !resp.crawl_id);
+            setDisabled(btnOpenCLogs, !resp.crawl_id);
+            appendLine(crawlLogsOut, `Queued crawl ${resp.crawl_id}`);
+          } catch (e) {
+            if (crawlStatusOut) crawlStatusOut.textContent = `Error: ${e.message}`;
+          } finally {
+            scheduleSave();
+          }
+        });
+      }
+
+      if (btnCrawlStatus) {
+        btnCrawlStatus.addEventListener('click', async () => {
+          if (!crawlIdEl || !crawlStatusOut) return;
+          const id = (crawlIdEl.value || '').trim();
+          if (!id) return;
+          crawlStatusOut.textContent = '…';
+          try {
+            const data = await fetchJson(`/crawl/${encodeURIComponent(id)}`);
+            crawlStatusOut.textContent = prettifyJSON(data);
+          } catch (e) {
+            crawlStatusOut.textContent = `Error: ${e.message}`;
+          } finally {
+            scheduleSave();
+          }
+        });
+      }
+
+      if (btnOpenCLogs) {
+        btnOpenCLogs.addEventListener('click', () => {
+          if (!crawlIdEl) return;
+          const id = (crawlIdEl.value || '').trim();
+          if (!id) return;
+          openCrawlLogs(id);
+        });
+      }
+
+      if (btnCloseCLogs) {
+        btnCloseCLogs.addEventListener('click', () => {
+          closeSSE(crawlLogES);
+          crawlLogES = null;
+          setDisabled(btnOpenCLogs, false);
+          setDisabled(btnCloseCLogs, true);
+          scheduleSave();
+        });
+        setDisabled(btnCloseCLogs, true);
+      }
+
+      [
+        apiBaseInput, seedUrlEl, depthEl, maxPagesEl, delayEl, userDataDirEl,
+        sameDomainEl, headlessEl, debugEl, crawlIdEl, prodCrawlId, filesCrawlId,
+        fileRelInput, perPageDumpEl, maxCharsEl, overlapEl, extractIdEl
+      ].forEach(el => {
+        if (!el) return;
+        const evt = (el.type === 'checkbox') ? 'change' : 'input';
+        el.addEventListener(evt, scheduleSave);
+      });
+
+      // =========================
+      // Extract
+      // =========================
+      function openExtractLogs(id) {
+        if (!extractLogsOut) return;
+        extractLogsOut.textContent = extractLogsOut.textContent || '—';
+        extractLogES = openSSE(`/extract/${encodeURIComponent(id)}/logs`, (line) => {
+          appendLine(extractLogsOut, line);
+          trimPreLines(extractLogsOut);
+          scheduleSave();
+        });
+        setDisabled(btnOpenELogs, true);
+        setDisabled(btnCloseELogs, false);
+        scheduleSave();
+      }
+
+      if (btnStartExtract) {
+        btnStartExtract.addEventListener('click', async () => {
+          const cid = ((prodCrawlId && prodCrawlId.value) || '').trim();
+          if (!cid) {
+            if (extractStatusOut) extractStatusOut.textContent = 'Please enter a crawl ID.';
+            return;
+          }
+          const payload = {
+            crawl_id: cid,
+            per_page_dump: !!(perPageDumpEl && perPageDumpEl.checked),
+            max_chars: Number((maxCharsEl && maxCharsEl.value) || 8000),
+            overlap: Number((overlapEl && overlapEl.value) || 500),
+          };
+
+          if (extractStatusOut) extractStatusOut.textContent = '…';
+          if (extractLogsOut && !extractLogsOut.textContent) extractLogsOut.textContent = '—';
+
+          try {
+            const resp = await fetchJson('/extract', { method: 'POST', body: JSON.stringify(payload) });
+            if (extractIdEl) extractIdEl.value = resp.extract_id || '';
+            setDisabled(btnExtractStatus, !resp.extract_id);
+            setDisabled(btnOpenELogs, !resp.extract_id);
+            appendLine(extractLogsOut, `Queued extract ${resp.extract_id} for crawl ${resp.crawl_id}`);
+          } catch (e) {
+            if (extractStatusOut) extractStatusOut.textContent = `Error: ${e.message}`;
+          } finally {
+            scheduleSave();
+          }
+        });
+      }
+
+      if (btnExtractStatus) {
+        btnExtractStatus.addEventListener('click', async () => {
+          if (!extractIdEl || !extractStatusOut) return;
+          const id = (extractIdEl.value || '').trim();
+          if (!id) return;
+          extractStatusOut.textContent = '…';
+          try {
+            const data = await fetchJson(`/extract/${encodeURIComponent(id)}`);
+            extractStatusOut.textContent = prettifyJSON(data);
+          } catch (e) {
+            extractStatusOut.textContent = `Error: ${e.message}`;
+          } finally {
+            scheduleSave();
+          }
+        });
+      }
+
+      if (btnOpenELogs) {
+        btnOpenELogs.addEventListener('click', () => {
+          if (!extractIdEl) return;
+          const id = (extractIdEl.value || '').trim();
+          if (!id) return;
+          openExtractLogs(id);
+        });
+      }
+
+      if (btnCloseELogs) {
+        btnCloseELogs.addEventListener('click', () => {
+          closeSSE(extractLogES);
+          extractLogES = null;
+          setDisabled(btnOpenELogs, false);
+          setDisabled(btnCloseELogs, true);
+          scheduleSave();
+        });
+        setDisabled(btnCloseELogs, true);
+      }
+
+      // Restore + Save on unload
+      const restored = restoreState();
+      if (!restored) {
+        API_BASE = DEFAULT_API;
+        if (apiBaseInput) apiBaseInput.value = API_BASE;
+        if (baseUrlDisplay) baseUrlDisplay.textContent = API_BASE;
+      }
+
+      window.addEventListener('beforeunload', () => { saveState(); });
+    })();
+  </script>
+</body>
+</html>
